@@ -55,31 +55,16 @@ public class UsuarioServlet extends HttpServlet {
         long id=0;
         try{
             if(!"crear".equals(accion))id=Entrada.id(r,"id");
-            if("borrar".equals(accion))dao.eliminar(id);
+            if("borrar".equals(accion))pe.edu.pucp.oceanlink.daos.AnulacionDAO.aplicar("usuario",id,usuarioAutenticado.getId(),Entrada.texto(r,"motivo",2000,true));
             else{Usuario e=new Usuario();e.setId(id);if(id>0){Usuario anterior=dao.buscar(id);if(anterior==null){s.sendError(404);return;}e.setCodigo(anterior.getCodigo());}
                 String apellidos=Entrada.texto(r,"apellidos",100,true),nombres=Entrada.texto(r,"nombres",57,true);Paises.validarNombre(apellidos,"apellidos");Paises.validarNombre(nombres,"nombres");if(apellidos.contains(",")||nombres.contains(","))throw new IllegalArgumentException("Escribe los apellidos y nombres en sus campos, sin comas.");e.setNombre(apellidos+", "+nombres);e.setCorreo(id==0?null:dao.buscar(id).getCorreo());e.setCorreoPersonal(Entrada.texto(r,"correoPersonal",254,true));e.setTelefono(Entrada.texto(r,"telefono",30,false));e.setRolId(Entrada.id(r,"rolId"));e.setPaisId(Entrada.id(r,"paisId"));e.setEstado(id==0?0:dao.buscar(id).getEstado());if(id==0){java.time.LocalDate hoy=java.time.LocalDate.now(java.time.ZoneId.of("America/Lima"));String fecha=Entrada.texto(r,"fechaIngreso",10,false);java.time.LocalDate ingreso;try{ingreso=fecha.isEmpty()?hoy:java.time.LocalDate.parse(fecha);}catch(java.time.format.DateTimeParseException ex){throw new IllegalArgumentException("Selecciona una fecha de ingreso válida.");}if(ingreso.isAfter(hoy))throw new IllegalArgumentException("La fecha de ingreso no puede ser posterior a hoy.");e.setFechaIngreso(ingreso.atStartOfDay());}else e.setFechaIngreso(dao.buscar(id).getFechaIngreso());
                 e.setTelefonoRegion(Entrada.texto(r,"telefonoRegion",2,true));e.setTelefono(Telefono.normalizarRegion(e.getTelefono(),e.getTelefonoRegion()));
-                String contrasenaTemporal = "";
-                if (id == 0) {
-                    contrasenaTemporal = Entrada.texto(r, "contrasenaTemporal", 100, true);
-                    if (contrasenaTemporal.length() < 8)
-                        throw new IllegalArgumentException("La contraseña temporal debe tener al menos 8 caracteres.");
-                    e.setEstado(0);
-                }
+                String contrasenaTemporal = id==0 ? pe.edu.pucp.oceanlink.servicios.SeguridadAcceso.aleatorio() : "";
                 dao.guardar(e, contrasenaTemporal);
-                if (id == 0) {
-                    try {
-                        CorreoService.enviarCredenciales(e.getCorreoPersonal(), e.getNombre(),
-                                e.getCodigo(), e.getCorreo(), contrasenaTemporal);
-                        s.sendRedirect(r.getContextPath()+"/UsuarioServlet?ok=1&correo=enviado");
-                    } catch (Exception mailError) {
-                        log("Usuario creado, pero no se pudo enviar el correo de credenciales.", mailError);
-                        s.sendRedirect(r.getContextPath()+"/UsuarioServlet?ok=1&correo=error");
-                    }
-                    return;
-                }
+                if(id==0){s.sendRedirect(r.getContextPath()+"/UsuarioServlet?ok=1&operacion=crear");return;}
+
             }
-            s.sendRedirect(r.getContextPath()+"/UsuarioServlet?ok=1");
+            s.sendRedirect(r.getContextPath()+"/UsuarioServlet?ok=1&operacion="+accion+"");
         }catch(SQLException|IllegalArgumentException ex){
             String mensaje=ex instanceof IllegalArgumentException?ex.getMessage():((SQLException)ex).getErrorCode()==1062?"Ya existe un registro con ese correo, documento o código.":((SQLException)ex).getErrorCode()==1451?"No se puede eliminar: existen registros relacionados.":((SQLException)ex).getErrorCode()==1452?"Selecciona valores existentes en los campos relacionados.":"No se pudo guardar la operación. Revisa los datos e inténtalo nuevamente.";
             if(ex instanceof SQLException)log("Error guardando Usuario",ex);
@@ -89,5 +74,5 @@ public class UsuarioServlet extends HttpServlet {
             }catch(SQLException fatal){throw new ServletException(fatal);}
         }
     }
-    private void formulario(HttpServletRequest r,HttpServletResponse s,Usuario e)throws SQLException,ServletException,IOException{r.setAttribute("paisesTelefono",Paises.TODOS.stream().filter(p->!p.prefijo().isEmpty()).toList());r.setAttribute("hoy",java.time.LocalDate.now(java.time.ZoneId.of("America/Lima")));if(e.getFechaIngreso()==null)e.setFechaIngreso(java.time.LocalDate.now(java.time.ZoneId.of("America/Lima")).atStartOfDay());r.setAttribute("fechaIngresoTexto",e.getFechaIngreso().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));r.setAttribute("registro",e);new CatalogoDAO().cargar(r);r.getRequestDispatcher(Boolean.TRUE.equals(r.getAttribute("soloLectura"))?"/WEB-INF/views/usuarioPerfil.jsp":"/WEB-INF/views/usuarioFormulario.jsp").forward(r,s);}
+    private void formulario(HttpServletRequest r,HttpServletResponse s,Usuario e)throws SQLException,ServletException,IOException{r.setAttribute("paisesTelefono",Paises.TODOS.stream().filter(p->!p.prefijo().isEmpty()).toList());r.setAttribute("hoy",java.time.LocalDate.now(java.time.ZoneId.of("America/Lima")));if(e.getFechaIngreso()==null)e.setFechaIngreso(java.time.LocalDate.now(java.time.ZoneId.of("America/Lima")).atStartOfDay());r.setAttribute("fechaIngresoTexto",e.getFechaIngreso().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));r.setAttribute("registro",e);if(e.getId()>0)r.setAttribute("historialAdministrativo",pe.edu.pucp.oceanlink.daos.DetalleDAO.filas("SELECT accion,DATE_FORMAT(fecha,'%d/%m/%Y %H:%i'),autor,motivo FROM (SELECT CASE b.accion WHEN 'DESACTIVAR' THEN 'Cuenta desactivada' WHEN 'RECUPERACION_ASISTIDA' THEN 'Recuperación asistida' ELSE REPLACE(LOWER(b.accion),'_',' ') END accion,b.fecha,u.nombre_completo autor,b.motivo FROM baja_registro b JOIN usuario u ON u.id_usuario=b.realizado_por WHERE b.entidad='usuario' AND b.registro_id=? UNION ALL SELECT CASE a.evento WHEN 'CUENTA_REACTIVADA' THEN 'Cuenta reactivada' ELSE 'Credenciales iniciales generadas' END,a.fecha,u.nombre_completo,'Accion administrativa registrada' FROM acceso_evento a JOIN usuario u ON u.id_usuario=a.actor_id JOIN rol ro ON ro.id_rol=u.id_rol WHERE a.id_usuario=? AND ro.codigo_rol='ADMIN' AND a.evento IN ('CUENTA_REACTIVADA','PRIMER_ACCESO_GENERADO')) historial ORDER BY fecha DESC",e.getId(),e.getId()));new CatalogoDAO().cargar(r);r.getRequestDispatcher(Boolean.TRUE.equals(r.getAttribute("soloLectura"))?"/WEB-INF/views/usuarioPerfil.jsp":"/WEB-INF/views/usuarioFormulario.jsp").forward(r,s);}
 }

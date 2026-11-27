@@ -1,4 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<c:set var="correoSoporte" value="<%= pe.edu.pucp.oceanlink.servicios.SeguridadAcceso.soporte() %>"/>
 <!DOCTYPE html><html lang="es"><head>
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
@@ -10,7 +12,7 @@
 <link href="css/ajustes.css?v=20261112-escenarios2" rel="stylesheet">
 <link href="css/login-hero.css?v=20261112-escenarios2" rel="stylesheet">
 <link href="css/vendor/fontawesome.css?v=20261112-escenarios2" rel="stylesheet">
-<style>#login-server-error[hidden]{display:none}.login-message{padding:14px 16px;border:1px solid;border-radius:10px;font-size:14px}.login-message-logout{color:#b42318;background:#fff1f0;border-color:#f5c2bd}.login-message-error{color:#b42318;background:#fff1f0;border-color:#f5c2bd}</style></head>
+<style>#login-server-error[hidden]{display:none}.login-message{padding:14px 16px;border:1px solid;border-radius:10px;font-size:14px}.login-message-success{color:#146b59;background:#edf9f5;border-color:#b7e0d4}.login-message-error{color:#b42318;background:#fff1f0;border-color:#f5c2bd}</style><link rel="stylesheet" href="css/interfaz.css?v=20261118-ui6"><script defer src="js/acceso-ui.js?v=20261118-ui6"></script></head>
 <body class="login-page olp-page">
   <main class="olp-layout" aria-label="Acceso a OceanLink">
     <section class="olp-brand" aria-label="OceanLink">
@@ -60,7 +62,7 @@
           </div>
 
           <div class="olp-field">
-            <label for="contrasena">Contraseña</label>
+            <div class="olp-field-heading"><label for="contrasena">Contraseña</label><a class="olp-forgot" data-access-popup href="AccesoServlet?action=recuperar">¿Olvidaste tu contraseña?</a></div>
             <div class="login-input-shell olp-input-shell" data-login-field="contrasena">
               <div class="olp-control">
                 <span class="olp-control-icon" aria-hidden="true"><i class="fa-solid fa-lock"></i></span>
@@ -86,13 +88,13 @@
             if (mensajeLogin != null) {
                 session.removeAttribute("mensajeLogin");
           %>
-          <p id="login-server-error" class="login-message <%= exito ? "login-message-logout" : "login-message-error" %>" role="<%= exito ? "status" : "alert" %>"><%= mensajeLogin %></p>
+          <p id="login-server-error" class="login-message <%= exito ? "login-message-success" : "login-message-error" %>" role="<%= exito ? "status" : "alert" %>"><%= mensajeLogin %></p>
           <% } %>
         </form>
 
         <footer class="olp-access-foot">
           <span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Uso exclusivo del personal autorizado.</span>
-          <span>¿Problemas de acceso? Comunícate con el administrador.</span>
+          <span class="support-help">¿Problemas para ingresar? <c:choose><c:when test="${not empty correoSoporte}">Escríbenos a <button class="support-link" type="button" data-copy-support aria-label="Copiar correo de soporte" title="Haz clic para copiar el correo"><c:out value="${correoSoporte}"/></button><span class="support-copy-status" role="status" aria-live="polite"></span></c:when><c:otherwise>Comunícate con el administrador.</c:otherwise></c:choose></span>
         </footer>
       </div>
     </section>

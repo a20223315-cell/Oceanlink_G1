@@ -16,7 +16,7 @@ import java.util.*;
 @WebServlet("/EstacionServlet")
 public class EstacionServlet extends HttpServlet {
     private final EstacionDAO dao=new EstacionDAO();
-    private void preparar(HttpServletRequest r){r.setAttribute("titulo","Estaciones de aterrizaje");r.setAttribute("modulo","Estacion");r.setAttribute("menu","admin");r.setAttribute("rol","Administrador");r.setAttribute("etiquetas",Etiquetas.todas());r.setAttribute("estados",List.of("OPERATIVA","EN_MANTENIMIENTO","FUERA_SERVICIO"));}
+    private void preparar(HttpServletRequest r){r.setAttribute("titulo","Estaciones de aterrizaje");r.setAttribute("modulo","Estacion");r.setAttribute("menu","admin");r.setAttribute("rol","Administrador");r.setAttribute("etiquetas",Etiquetas.todas());r.setAttribute("estados",List.of("OPERATIVA","DEGRADADA","EN_MANTENIMIENTO","FUERA_SERVICIO"));}
     protected void doGet(HttpServletRequest r,HttpServletResponse s)throws ServletException,IOException{
         HttpSession sesion = r.getSession(false);
         s.setHeader("Cache-Control", "no-store");
@@ -56,12 +56,12 @@ public class EstacionServlet extends HttpServlet {
         long id=0;
         try{
             if(!"crear".equals(accion))id=Entrada.id(r,"id");
-            if("borrar".equals(accion))dao.eliminar(id);
+            if("borrar".equals(accion))pe.edu.pucp.oceanlink.daos.AnulacionDAO.aplicar("estacion",id,usuarioAutenticado.getId(),Entrada.texto(r,"motivo",2000,true));
             else{Estacion e=new Estacion();e.setId(id);if(id>0){Estacion anterior=dao.buscar(id);if(anterior==null){s.sendError(404);return;}e.setCodigo(anterior.getCodigo());}
-                e.setNombre(Entrada.texto(r,"nombre",150,true));e.setUbicacion(id==0?Entrada.texto(r,"ubicacion",160,true):dao.buscar(id).getUbicacion());e.setPaisId(id==0?Entrada.id(r,"paisId"):dao.buscar(id).getPaisId());e.setCapacidad(Entrada.decimal(r,"capacidad",9,3,"La capacidad de energía"));e.setCondicion(Entrada.opcion(r,"condicion","OPERATIVA","EN_MANTENIMIENTO","FUERA_SERVICIO"));e.setEstado(id==0?1:dao.buscar(id).getEstado());
+                e.setNombre(Entrada.texto(r,"nombre",150,true));e.setUbicacion(id==0?Entrada.texto(r,"ubicacion",160,true):dao.buscar(id).getUbicacion());e.setPaisId(id==0?Entrada.id(r,"paisId"):dao.buscar(id).getPaisId());e.setCapacidad(Entrada.decimal(r,"capacidad",9,3,"La capacidad de energía"));e.setCondicion(Entrada.opcion(r,"condicion","OPERATIVA","DEGRADADA","EN_MANTENIMIENTO","FUERA_SERVICIO"));e.setEstado(id==0?1:dao.buscar(id).getEstado());
                 dao.guardar(e);
             }
-            s.sendRedirect(r.getContextPath()+"/EstacionServlet?ok=1");
+            s.sendRedirect(r.getContextPath()+"/EstacionServlet?ok=1&operacion="+accion+"");
         }catch(SQLException|IllegalArgumentException ex){
             String mensaje=ex instanceof IllegalArgumentException?ex.getMessage():((SQLException)ex).getErrorCode()==1062?"Ya existe un registro con ese correo, documento o código.":((SQLException)ex).getErrorCode()==1451?"No se puede eliminar: existen registros relacionados.":((SQLException)ex).getErrorCode()==1452?"Selecciona valores existentes en los campos relacionados.":"No se pudo guardar la operación. Revisa los datos e inténtalo nuevamente.";
             if(ex instanceof SQLException)log("Error guardando Estacion",ex);
@@ -71,5 +71,5 @@ public class EstacionServlet extends HttpServlet {
             }catch(SQLException fatal){throw new ServletException(fatal);}
         }
     }
-    private void formulario(HttpServletRequest r,HttpServletResponse s,Estacion e)throws SQLException,ServletException,IOException{r.setAttribute("registro",e);new CatalogoDAO().cargar(r);r.getRequestDispatcher("/WEB-INF/views/estacionFormulario.jsp").forward(r,s);}
+    private void formulario(HttpServletRequest r,HttpServletResponse s,Estacion e)throws SQLException,ServletException,IOException{r.setAttribute("registro",e);if(e.getId()>0)r.setAttribute("relaciones",pe.edu.pucp.oceanlink.daos.DetalleDAO.filas("SELECT codigo_segmento,condicion_operativa,IF(estado=1,'Habilitado','Deshabilitado') FROM segmento WHERE id_estacion_origen=? OR id_estacion_destino=? ORDER BY id_segmento",e.getId(),e.getId()));new CatalogoDAO().cargar(r);r.getRequestDispatcher("/WEB-INF/views/estacionFormulario.jsp").forward(r,s);}
 }

@@ -177,3 +177,11 @@
 @media(max-width:620px){.crud-form .form-actions>*{flex:0 0 auto;min-height:46px}}
 
 .crud-content .users-table td:nth-child(6) .status{white-space:normal;max-width:100%;box-sizing:border-box;text-align:center;line-height:1.35;padding:6px 8px}
+
+.crud-content .users-table th:first-child{width:110px}
+.crud-content .users-table th:nth-child(2){width:145px}
+.crud-content .users-table th:nth-child(3){width:190px}
+.crud-content .users-table th:nth-child(4){width:140px}
+.crud-content .users-table th:nth-child(5){width:150px}
+.crud-content .users-table th:nth-child(6){width:115px}
+.crud-content .users-table td{overflow-wrap:anywhere}

@@ -52,12 +52,12 @@ public class SegmentoServlet extends HttpServlet {
         long id=0;
         try{
             if(!"crear".equals(accion))id=Entrada.id(r,"id");
-            if("borrar".equals(accion))dao.eliminar(id);
+            if("borrar".equals(accion))pe.edu.pucp.oceanlink.daos.AnulacionDAO.aplicar("segmento",id,usuarioAutenticado.getId(),Entrada.texto(r,"motivo",2000,true));
             else{Segmento e=new Segmento();e.setId(id);if(id>0){Segmento anterior=dao.buscar(id);if(anterior==null){s.sendError(404);return;}e.setCodigo(anterior.getCodigo());}
                 e.setOrigenId(Entrada.id(r,"origenId"));e.setDestinoId(Entrada.id(r,"destinoId"));e.setCapacidad(Entrada.decimal(r,"capacidad",10,4,"La capacidad total del segmento"));e.setCondicion(Entrada.opcion(r,"condicion","OPERATIVO","DEGRADADO","EN_MANTENIMIENTO","FUERA_SERVICIO"));e.setEstado(Entrada.estado(r));
                 dao.guardar(e);
             }
-            s.sendRedirect(r.getContextPath()+"/SegmentoServlet?ok=1");
+            s.sendRedirect(r.getContextPath()+"/SegmentoServlet?ok=1&operacion="+accion+"");
         }catch(SQLException|IllegalArgumentException ex){
             String mensaje=ex instanceof IllegalArgumentException?ex.getMessage():((SQLException)ex).getErrorCode()==1062?"Ya existe un registro con ese correo, documento o código.":((SQLException)ex).getErrorCode()==1451?"No se puede eliminar: existen registros relacionados.":((SQLException)ex).getErrorCode()==1452?"Selecciona valores existentes en los campos relacionados.":"No se pudo guardar la operación. Revisa los datos e inténtalo nuevamente.";
             if(ex instanceof SQLException)log("Error guardando Segmento",ex);

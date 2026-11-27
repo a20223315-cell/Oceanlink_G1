@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const v=field.validity,name=label(field),value=field.value.trim();
   if(field.type==='tel'&&field.form?.querySelector('[name=telefonoRegion]')){
    const region=field.form.querySelector('[name=telefonoRegion]').value,length={PE:9,CL:9,CO:10,PA:8}[region];
-   if(!length)return 'Seleccione un prefijo.';
+   if(!length)return '';
    if(!value)return 'Ingrese su número de celular.';
    return /^[0-9 ]+$/.test(value)&&value.replace(/ /g,'').length===length?'':'Ingrese '+length+' dígitos.';
   }
@@ -30,6 +30,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  const show=(field,text)=>{
   clear(field);
   const host=field.closest('.form-field')||field.closest('.phone-field')?.parentElement||field.parentElement,control=visualControl(field),height=control.getBoundingClientRect().height;
+  if(field.form?.matches('[data-assisted-recovery]')){
+   const node=document.createElement('span');node.className='inline-field-error';node.id='field-feedback-'+(++counter);node.setAttribute('role','alert');node.textContent=field.type==='checkbox'?'Confirma que verificaste la identidad y el correo de recuperacion.':text;
+   host.append(node);host.classList.add('field-invalid');field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',node.id);errors.set(field,{node,host,anchor:host});return;
+  }
   const group=field.matches('[type=checkbox],[type=radio]');
   let anchor=group?field.closest('.segment-choice-grid,.checkbox-group')||host:control.closest('.validation-control,.phone-field,.user-email-field,.ol-select');
   if(!anchor){anchor=document.createElement('div');anchor.className='validation-control';field.before(anchor);anchor.append(field);if(control!==field)anchor.append(control);}
@@ -49,7 +53,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(first){focus(first);return false;}return true;
  };
  document.querySelectorAll('form:not(.login-form)').forEach(form=>form.noValidate=true);
- document.addEventListener('submit',event=>{const form=event.target;if(!form.matches('form')||form.matches('.login-form'))return;if(!validate(form)){event.preventDefault();event.stopImmediatePropagation();}},true);
+ document.addEventListener('submit',event=>{const form=event.target;if(!form.matches('form')||form.matches('.login-form')||(form.matches('[data-maintenance-wizard]')&&form.dataset.step!=='2'))return;if(!validate(form)){event.preventDefault();event.stopImmediatePropagation();}},true);
  const clearRelated=field=>{clear(field);const form=field.form;if(!form)return;if(field.name==='telefonoRegion'){const phone=form.querySelector('input[name=telefono]');if(phone&&errors.has(phone)){const text=message(phone);if(text)show(phone,text);else clear(phone);}}if(field.name==='segmentos'&&form.querySelector('input[name=segmentos]:checked'))form.querySelectorAll('input[name=segmentos]').forEach(clear);if(['estacionId','segmentoId'].includes(field.name)){const a=form.querySelector('select[name=estacionId]'),b=form.querySelector('select[name=segmentoId]');if(a&&b&&Boolean(a.value)!==Boolean(b.value)){clear(a);clear(b);}}if(['inicio','fin'].includes(field.name)){const a=form.querySelector('[name=inicio]'),b=form.querySelector('[name=fin]');if(a?.value&&b?.value&&b.value>a.value)clear(b);}};
  document.addEventListener('input',event=>{if(!focusingError&&event.target.matches('input,select,textarea'))clearRelated(event.target);});
  document.addEventListener('change',event=>{if(!focusingError&&event.target.matches('input,select,textarea'))clearRelated(event.target);});

@@ -1,0 +1,19 @@
+package pe.edu.pucp.oceanlink.daos;
+import java.sql.*;import java.util.*;import java.io.*;
+ 
+public final class ImpactoHistorico extends DaoBase {
+ private ImpactoHistorico(){}
+ public static void preparar(Connection c)throws SQLException{try(var s=c.createStatement()){s.executeUpdate("CREATE TABLE IF NOT EXISTS impacto_captura(entidad VARCHAR(20) NOT NULL,registro_id BIGINT UNSIGNED NOT NULL,version INT NOT NULL,capturado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,contenido LONGBLOB NOT NULL,PRIMARY KEY(entidad,registro_id,version)) ENGINE=InnoDB");}}
+ public static List<String[]> actuales(Connection c,String entidad,long id)throws SQLException{
+  String alcance=entidad.equals("incidencia")?"EXISTS(SELECT 1 FROM incidencia_segmento i WHERE i.id_incidencia=? AND i.id_segmento=ss.id_segmento)":"EXISTS(SELECT 1 FROM mantenimiento m JOIN segmento z ON z.id_segmento=ss.id_segmento WHERE m.id_mantenimiento=? AND (m.id_segmento=z.id_segmento OR m.id_estacion IN(z.id_estacion_origen,z.id_estacion_destino)))";
+  List<String[]> rows=new ArrayList<>();try(var p=c.prepareStatement("SELECT DISTINCT s.codigo_servicio,cl.razon_social,s.capacidad_contratada_tbps,s.estado FROM servicio s JOIN servicio_segmento ss ON ss.id_servicio=s.id_servicio JOIN solicitud_capacidad r ON r.id_solicitud=s.id_solicitud JOIN cliente cl ON cl.id_cliente=r.id_cliente WHERE s.estado='ACTIVO' AND "+alcance+" ORDER BY s.codigo_servicio")){p.setLong(1,id);try(var rs=p.executeQuery()){while(rs.next())rows.add(new String[]{rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(4)});}}return rows;
+ }
+ public static void capturar(Connection c,String entidad,long id)throws SQLException{
+  try{var bytes=new ByteArrayOutputStream();var rows=actuales(c,entidad,id);try(var out=new DataOutputStream(bytes)){out.writeInt(rows.size());for(var row:rows)for(var v:row)out.writeUTF(Objects.toString(v,""));}
+   try(var p=c.prepareStatement("INSERT INTO impacto_captura SELECT ?,?,COALESCE(MAX(version),0)+1,CURRENT_TIMESTAMP,? FROM impacto_captura WHERE entidad=? AND registro_id=?")){p.setString(1,entidad);p.setLong(2,id);p.setBytes(3,bytes.toByteArray());p.setString(4,entidad);p.setLong(5,id);p.executeUpdate();}
+  }catch(IOException e){throw new SQLException("No se pudo conservar el impacto",e);}
+ }
+ public static List<String[]> leer(String entidad,long id)throws SQLException{try(var c=obtenerConexion();var p=c.prepareStatement("SELECT contenido FROM impacto_captura WHERE entidad=? AND registro_id=? ORDER BY version DESC LIMIT 1")){p.setString(1,entidad);p.setLong(2,id);try(var rs=p.executeQuery()){if(!rs.next())return null;try(var in=new DataInputStream(new ByteArrayInputStream(rs.getBytes(1)))){int n=in.readInt();if(n<0||n>1000000)throw new IOException();List<String[]> rows=new ArrayList<>();for(int i=0;i<n;i++)rows.add(new String[]{in.readUTF(),in.readUTF(),in.readUTF(),in.readUTF()});return rows;}catch(IOException ex){throw new SQLException("Captura de impacto invalida",ex);}}}}
+ public static String resumen(byte[] bytes)throws SQLException{if(bytes==null)return "Sin captura original; no reconstruible";try(var in=new DataInputStream(new ByteArrayInputStream(bytes))){int n=in.readInt();List<String> textos=new ArrayList<>();for(int i=0;i<n;i++){String servicio=in.readUTF(),cliente=in.readUTF(),capacidad=in.readUTF(),estado=in.readUTF();textos.add(servicio+" | "+cliente+" | "+capacidad+" Tbps | "+estado);}return textos.isEmpty()?"Sin servicios activos en la captura":String.join("; ",textos);}catch(IOException ex){throw new SQLException("Captura invalida",ex);}}
+ public static String fecha(String entidad,long id)throws SQLException{var filas=DetalleDAO.filas("SELECT DATE_FORMAT(MAX(capturado_en),'%d/%m/%Y %H:%i') FROM impacto_captura WHERE entidad='"+(entidad.equals("incidencia")?"incidencia":"mantenimiento")+"' AND registro_id=?",id);return filas.get(0)[0];}
+}

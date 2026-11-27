@@ -12,7 +12,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 public class EstacionDAO extends DaoBase {
     private static final String CONSULTA="SELECT t.*,pa.codigo_pais,pa.nombre pais_nombre FROM estacion t JOIN pais pa ON pa.id_pais=t.id_pais";
-    private static final String FILTRO=" WHERE (t.codigo_estacion REGEXP ? OR t.nombre REGEXP ?) AND (?='' OR CAST(t.estado AS CHAR)=? OR t.condicion_operativa=?) AND (?=0 OR t.id_pais=?)";
+    private static final String FILTRO=" WHERE (? IS NOT NULL) AND (t.codigo_estacion REGEXP ? OR t.nombre REGEXP ?) AND (?='' OR CAST(t.estado AS CHAR)=? OR t.condicion_operativa=?) AND (?=0 OR t.id_pais=?)";
     private Estacion leer(ResultSet rs)throws SQLException{
         Estacion e=new Estacion();
         e.setId(rs.getLong("id_estacion"));
@@ -29,13 +29,14 @@ public class EstacionDAO extends DaoBase {
 
     private String ordenar(String orden,String direccion){String columna=switch(Objects.toString(orden,"codigo")){case "codigo"->"CAST(SUBSTRING_INDEX(t.codigo_estacion,'-',-1) AS UNSIGNED)";case "nombre"->"t.nombre";case "pais"->"pa.nombre";case "condicion"->"t.condicion_operativa";case "estado"->"t.estado";default->"CAST(SUBSTRING_INDEX(t.codigo_estacion,'-',-1) AS UNSIGNED)";};return columna+("desc".equals(direccion)?" DESC":" ASC")+", t.id_estacion ASC";}
     private void filtros(PreparedStatement ps, String q, String estado, long paisId) throws SQLException {
-        ps.setString(1, Busqueda.codigo(q));
-        ps.setString(2, Busqueda.texto(q));
-        ps.setString(3, estado);
+        ps.setString(1, estado);
+        ps.setString(2, Busqueda.codigo(q));
+        ps.setString(3, Busqueda.texto(q));
         ps.setString(4, estado);
         ps.setString(5, estado);
-        ps.setLong(6, paisId);
+        ps.setString(6, estado);
         ps.setLong(7, paisId);
+        ps.setLong(8, paisId);
     }
 
     public int contar(String q, String estado) throws SQLException {
@@ -68,8 +69,8 @@ public class EstacionDAO extends DaoBase {
         try (Connection conn = obtenerConexion();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             filtros(pstmt, q, estado, paisId);
-            pstmt.setInt(8, tamano);
-            pstmt.setLong(9, (long) (pagina - 1) * tamano);
+            pstmt.setInt(9, tamano);
+            pstmt.setLong(10, (long) (pagina - 1) * tamano);
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
                     listaEstaciones.add(leer(rs));
@@ -85,6 +86,7 @@ public class EstacionDAO extends DaoBase {
     public void guardar(Estacion e)throws SQLException{
         try(Connection c=obtenerConexion()){c.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);c.setAutoCommit(false);try{
             long id=e.getId(); boolean nuevo=id==0; if(!nuevo)bloquear(c,e.getId());
+            if(!nuevo)InfraestructuraMantenimiento.validarCambio(c,"estacion",id,e.getCondicion());
             String codigoPais;try(PreparedStatement ps=c.prepareStatement("SELECT codigo_pais FROM pais WHERE id_pais=?")){ps.setLong(1,e.getPaisId());try(ResultSet rs=ps.executeQuery()){if(!rs.next())throw new IllegalArgumentException("País inválido.");codigoPais=rs.getString(1);}}
             if(!nuevo && e.getEstado()==0){try(PreparedStatement ps=c.prepareStatement("SELECT 1 FROM segmento WHERE estado=1 AND (id_estacion_origen=? OR id_estacion_destino=?) LIMIT 1")){ps.setLong(1,id);ps.setLong(2,id);try(ResultSet rs=ps.executeQuery()){if(rs.next())throw new IllegalArgumentException("Desactiva primero los segmentos asociados a esta estación.");}}try(PreparedStatement ps=c.prepareStatement("UPDATE estacion SET estado=0 WHERE id_estacion=?")){ps.setLong(1,id);ps.executeUpdate();}}
             if(e.getId()==0){
@@ -97,6 +99,5 @@ public class EstacionDAO extends DaoBase {
             c.commit();
         }catch(SQLException|RuntimeException ex){c.rollback();throw ex;}}
     }
-    public void eliminar(long id)throws SQLException{try(Connection c=obtenerConexion()){c.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);c.setAutoCommit(false);try{bloquear(c,id);try(PreparedStatement ps=c.prepareStatement("SELECT 1 FROM segmento WHERE estado=1 AND (id_estacion_origen=? OR id_estacion_destino=?) LIMIT 1")){ps.setLong(1,id);ps.setLong(2,id);try(ResultSet rs=ps.executeQuery()){if(rs.next())throw new IllegalArgumentException("Desactiva primero los segmentos asociados a esta estación.");}}try(PreparedStatement ps=c.prepareStatement("UPDATE estacion SET estado=0 WHERE id_estacion=?")){ps.setLong(1,id);ps.executeUpdate();}c.commit();}catch(SQLException|RuntimeException e){c.rollback();throw e;}}}
 
 }

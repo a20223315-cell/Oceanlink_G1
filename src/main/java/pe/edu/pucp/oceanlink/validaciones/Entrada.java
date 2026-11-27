@@ -20,6 +20,7 @@ public final class Entrada {
         if(obligatorio&&v.isBlank())throw new IllegalArgumentException("Completa el campo: "+etiqueta(n)+".");if(v.length()>max)throw new IllegalArgumentException(etiqueta(n)+" no puede superar "+max+" caracteres.");return v;
     }
     public static long id(HttpServletRequest r,String n){try{long v=Long.parseLong(r.getParameter(n));if(v>0)return v;}catch(Exception ignored){}throw new IllegalArgumentException("Selecciona un valor válido para "+etiqueta(n)+".");}
+    public static long revision(HttpServletRequest r){try{long v=Long.parseLong(r.getParameter("revision"));if(v>=0)return v;}catch(Exception ignored){}throw new IllegalArgumentException("La revisión no es válida. Recarga el detalle.");}
     public static long opcional(HttpServletRequest r,String n){return texto(r,n,20,false).isBlank()?0:id(r,n);}
     public static int estado(HttpServletRequest r){String v=texto(r,"estado",1,true);if(!Set.of("0","1").contains(v))throw new IllegalArgumentException("Estado inválido.");return Integer.parseInt(v);}
     public static BigDecimal decimal(HttpServletRequest r,String n,int enteros,int escala){return decimal(r,n,enteros,escala,"La capacidad");}

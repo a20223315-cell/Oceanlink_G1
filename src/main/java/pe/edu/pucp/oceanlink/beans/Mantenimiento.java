@@ -2,6 +2,8 @@ package pe.edu.pucp.oceanlink.beans;
 
 public class Mantenimiento {
     private long id;
+    private long revision;
+    public long getRevision(){return revision;} public void setRevision(long v){revision=v;}
     private String codigo;
     private long tipoId;
     private long estacionId;
@@ -13,6 +15,8 @@ public class Mantenimiento {
     private java.time.LocalDateTime cierre;
     private String descripcion;
     private String resultado;
+    private String condicionFinal;
+    public String getCondicionFinal(){return condicionFinal;} public void setCondicionFinal(String v){condicionFinal=v;}
     private long creadoPor;
     private String tipoNombre;
     private String elementoNombre;
@@ -32,4 +36,15 @@ public class Mantenimiento {
     public String getTipoNombre(){return tipoNombre;} public void setTipoNombre(String v){tipoNombre=v;}
     public String getElementoNombre(){return elementoNombre;} public void setElementoNombre(String v){elementoNombre=v;}
     public String getInicioTexto(){return inicio==null?"":inicio.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));}
+    public String getFinTexto(){return formato(fin);}
+    public String getInicioRealTexto(){return formato(inicioReal);}
+    public String getCierreTexto(){return formato(cierre);}
+    public String getDuracionEstimada(){return duracion(inicio,fin);}
+    public String getDuracionReal(){return duracion(inicioReal,cierre);}
+    private String formato(java.time.LocalDateTime fecha){return fecha==null?"Pendiente":fecha.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));}
+    private String duracion(java.time.LocalDateTime desde,java.time.LocalDateTime hasta){
+        if(desde==null||hasta==null)return "Pendiente";
+        long minutos=java.time.Duration.between(desde,hasta).toMinutes();
+        return (minutos/60)+" h "+(minutos%60)+" min";
+    }
 }

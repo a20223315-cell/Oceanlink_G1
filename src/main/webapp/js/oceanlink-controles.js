@@ -33,7 +33,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.quer
     const below=Math.max(0,window.innerHeight-rect.bottom-gap-margin);
     const above=Math.max(0,rect.top-gap-margin);
     const openAbove=below<Math.min(desired,190) && above>below;
-    const available=Math.max(120,Math.min(320,openAbove?above:below));
+    const available=Math.max(40,Math.min(320,openAbove?above:below));menu.style.overflowY="auto";
     menu.style.maxHeight=`${available}px`;
     const top=openAbove ? Math.max(margin,rect.top-gap-Math.min(desired,available)) : Math.min(window.innerHeight-margin-available,rect.bottom+gap);
     menu.style.top=`${Math.max(margin,top)}px`;
@@ -44,14 +44,18 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.quer
     select.dataset.enhanced='1';
     const widget=document.createElement('div'); widget.className='ol-select';
     const trigger=document.createElement('button'); trigger.disabled=select.disabled; trigger.type='button'; trigger.className='ol-select-trigger'; trigger.setAttribute('aria-haspopup','listbox'); trigger.setAttribute('aria-expanded','false'); trigger.innerHTML='<span class="ol-select-value"></span><i class="fa-solid fa-chevron-down"></i>';trigger.setAttribute('aria-label',select.getAttribute('aria-label')||select.labels?.[0]?.textContent.trim()||'Seleccionar opción');select.tabIndex=-1;select.setAttribute('aria-hidden','true');
-    const menu=document.createElement('div'); menu.className='ol-select-menu ol-select-menu--portal';if(Array.from(select.options).some(o=>codeFor(o)))menu.classList.add('flag-select-menu');if(select.name==='telefonoRegion')menu.classList.add('prefix-select-menu'); menu.setAttribute('role','listbox'); if(select.closest('.pagination-size,.datetime-time')) menu.classList.add('ol-select-menu--compact');
+    const menu=document.createElement('div'); menu.className='ol-select-menu ol-select-menu--portal';if(select.closest('.filter-panel')&&select.name==='estado')menu.classList.add('state-filter-menu');if(Array.from(select.options).some(o=>codeFor(o)))menu.classList.add('flag-select-menu');if(select.name==='telefonoRegion')menu.classList.add('prefix-select-menu'); menu.setAttribute('role','listbox'); if(select.closest('.pagination-size,.datetime-time')) menu.classList.add('ol-select-menu--compact');
     Array.from(select.options).forEach((option,index)=>{
       const item=document.createElement('button'); item.type='button'; item.className='ol-select-option'; item.setAttribute('role','option'); item.disabled=option.disabled;if(!option.value&&(select.name==='telefonoRegion'||Array.from(select.options).some(o=>codeFor(o))))item.hidden=true; optionContent(item,option,select.name==='telefonoRegion');item.title=option.textContent.trim();item.setAttribute('aria-label',option.textContent.trim());item.dataset.search=norm(option.textContent);
       item.addEventListener('click',event=>{event.stopPropagation();select.selectedIndex=index;select.dispatchEvent(new Event('change',{bubbles:true}));closeCustomSelect(widget);trigger.focus();});
       menu.appendChild(item);
     });
     select.classList.add('native-select-hidden');
-    select.insertAdjacentElement('afterend',widget); widget.append(trigger); document.body.appendChild(menu);
+    select.insertAdjacentElement('afterend',widget); widget.append(trigger);
+
+    const dialog=select.closest('dialog');
+    (dialog || document.body).appendChild(menu);
+    dialog?.addEventListener('close',()=>closeCustomSelect(widget));
     widget._menu=menu; widget._trigger=trigger; widget._select=select; customSelects.set(select,widget); syncCustomSelect(select);
     trigger.addEventListener('click',event=>{
       event.stopPropagation(); const opening=!widget.classList.contains('open'); closeCustomSelects(widget);

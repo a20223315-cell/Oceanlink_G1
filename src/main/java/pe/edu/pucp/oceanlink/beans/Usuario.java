@@ -4,6 +4,12 @@ import pe.edu.pucp.oceanlink.validaciones.Paises;
 import pe.edu.pucp.oceanlink.validaciones.Telefono;
 
 public class Usuario {
+    private boolean requiereCambio,credencialesEnviadas;
+    private long versionSesion;
+    public boolean isRequiereCambio(){return requiereCambio;} public void setRequiereCambio(boolean v){requiereCambio=v;}
+    public boolean isCredencialesEnviadas(){return credencialesEnviadas;} public void setCredencialesEnviadas(boolean v){credencialesEnviadas=v;}
+    public long getVersionSesion(){return versionSesion;} public void setVersionSesion(long v){versionSesion=v;}
+
     private boolean primeraActivacion;
     public void setPrimeraActivacion(boolean v){primeraActivacion=v;}
     public boolean isPendiente(){return estado==0 && !primeraActivacion;}

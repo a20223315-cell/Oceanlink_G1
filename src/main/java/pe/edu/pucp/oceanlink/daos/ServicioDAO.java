@@ -36,15 +36,26 @@ public class ServicioDAO extends DaoBase {
     private Servicio buscar(Connection c,long id)throws SQLException{try(PreparedStatement ps=c.prepareStatement(CONSULTA+" WHERE t.id_servicio=?")){ps.setLong(1,id);try(ResultSet rs=ps.executeQuery()){return rs.next()?leer(rs):null;}}}
     private void bloquear(Connection c,long id)throws SQLException{try(PreparedStatement ps=c.prepareStatement("SELECT id_servicio FROM servicio WHERE id_servicio=? FOR UPDATE")){ps.setLong(1,id);try(ResultSet rs=ps.executeQuery()){if(!rs.next())throw new IllegalArgumentException("El registro ya no existe.");}}}
 
-    public void guardar(Servicio e,List<Long> ruta)throws SQLException{try(Connection c=obtenerConexion()){c.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);c.setAutoCommit(false);try{
+    public void guardar(Servicio e,List<Long> ruta)throws SQLException{guardar(e,ruta,null,0);} public void guardar(Servicio e,List<Long> ruta,String rutaAnterior,long autor)throws SQLException{try(Connection c=obtenerConexion()){c.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);c.setAutoCommit(false);try{
         if(e.getId()==0){e.setId(CapacidadDAO.activar(c,e.getSolicitudId()));}
         else{bloquear(c,e.getId());Servicio anterior=buscar(c,e.getId());if(!"ACTIVO".equals(anterior.getEstado()))throw new IllegalArgumentException("Solo se modifica la ruta de un servicio activo.");
+            if(rutaAnterior!=null&&!Objects.equals(rutaAnterior,anterior.getRuta()))throw new IllegalArgumentException("La ruta cambió desde que abriste el formulario. Recarga antes de continuar.");
+            List<Long> original=CapacidadDAO.ruta(c,"servicio_segmento","id_servicio",e.getId());
+            if(rutaAnterior!=null&&original.equals(ruta))throw new IllegalArgumentException("Selecciona una ruta diferente de la actual.");
             List<Long> bloqueos=new ArrayList<>(ruta);bloqueos.addAll(CapacidadDAO.ruta(c,"servicio_segmento","id_servicio",e.getId()));CapacidadDAO.bloquearSegmentos(c,bloqueos);
             CapacidadDAO.validarRuta(c,anterior.getOrigenId(),anterior.getDestinoId(),ruta,anterior.getCapacidad(),0,e.getId(),true);
+            if(autor>0){try(PreparedStatement p=c.prepareStatement("INSERT INTO baja_registro(entidad,registro_id,accion,motivo,realizado_por) VALUES('servicio',?,'CAMBIAR_RUTA',?,?)")){p.setLong(1,e.getId());p.setString(2,"Ruta anterior: "+codigosRuta(c,original)+"\nNueva ruta: "+codigosRuta(c,ruta));p.setLong(3,autor);p.executeUpdate();}}
             CapacidadDAO.guardarRuta(c,"servicio_segmento","id_servicio",e.getId(),ruta,false);CapacidadDAO.registrarHistorial(c,bloqueos);
         }c.commit();
     }catch(SQLException|RuntimeException ex){c.rollback();throw ex;}}}
-    public void eliminar(long id)throws SQLException{try(Connection c=obtenerConexion()){c.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);c.setAutoCommit(false);try{bloquear(c,id);Servicio e=buscar(c,id);if(!"ACTIVO".equals(e.getEstado()))throw new IllegalArgumentException("Solo se cancelan servicios activos. Los pendientes se gestionan desde la solicitud.");CapacidadDAO.bloquearSegmentos(c,CapacidadDAO.ruta(c,"servicio_segmento","id_servicio",id));try(PreparedStatement ps=c.prepareStatement("UPDATE servicio SET estado='CANCELADO',fecha_cancelacion=CURRENT_TIMESTAMP WHERE id_servicio=?")){ps.setLong(1,id);ps.executeUpdate();}CapacidadDAO.registrarHistorial(c,CapacidadDAO.ruta(c,"servicio_segmento","id_servicio",id));c.commit();}catch(SQLException|RuntimeException ex){c.rollback();throw ex;}}}
 
+    private static String codigosRuta(Connection c,List<Long> ruta)throws SQLException{
+        List<String> codigos=new ArrayList<>();try(PreparedStatement p=c.prepareStatement("SELECT codigo_segmento FROM segmento WHERE id_segmento=?")){for(long id:ruta){p.setLong(1,id);try(ResultSet r=p.executeQuery()){if(r.next())codigos.add(r.getString(1));}}}return String.join(" → ",codigos);
+    }
+    public Map<String,List<String[]>> evaluarRutas(Servicio servicio,Collection<String> rutas)throws SQLException{
+        Map<String,List<String[]>> resultado=new LinkedHashMap<>();try(Connection c=obtenerConexion();PreparedStatement p=c.prepareStatement("SELECT codigo_segmento,capacidad_total_tbps,condicion_operativa FROM segmento WHERE id_segmento=?")){
+            for(String ruta:rutas){List<String[]> filas=new ArrayList<>();for(String parte:ruta.split(",")){long id=Long.parseLong(parte);p.setLong(1,id);try(ResultSet r=p.executeQuery()){if(r.next())filas.add(new String[]{r.getString(1),r.getBigDecimal(2).subtract(CapacidadDAO.ocupada(c,id,0,servicio.getId())).stripTrailingZeros().toPlainString(),pe.edu.pucp.oceanlink.presentacion.Etiquetas.todas().get(r.getString(3))});}}resultado.put(ruta,filas);}
+        }return resultado;
+    }
     public List<String[]> detalleRuta(long id)throws SQLException{return DetalleDAO.filas("SELECT ss.orden,seg.codigo_segmento,a.nombre,b.nombre,s.capacidad_contratada_tbps,seg.condicion_operativa FROM servicio_segmento ss JOIN servicio s ON s.id_servicio=ss.id_servicio JOIN segmento seg ON seg.id_segmento=ss.id_segmento JOIN estacion a ON a.id_estacion=seg.id_estacion_origen JOIN estacion b ON b.id_estacion=seg.id_estacion_destino WHERE ss.id_servicio=? ORDER BY ss.orden",id);}
 }

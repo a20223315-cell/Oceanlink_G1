@@ -30,6 +30,7 @@ public class ConsultaServlet extends HttpServlet {
         String menu="sup".equals(r.getParameter("menu"))?"sup":vista.equals("red")?"no":vista.equals("general")?"admin":"cp";
         r.setAttribute("modulo","Consulta");r.setAttribute("vista",vista);r.setAttribute("menu",menu);r.setAttribute("rol",switch(menu){case "cp"->"Planificador de capacidad";case "no"->"Operador de red";case "sup"->"Supervisor";default->"Administrador";});r.setAttribute("etiquetas",Etiquetas.todas());
         try{
+            if("general".equals(vista)&&"ADMIN".equals(sesion.getAttribute("rolCodigo"))){String plantilla=Pantallas.preparar(r,vista,List.of());r.getRequestDispatcher("/WEB-INF/views/"+plantilla+".jsp").forward(r,s);return;}
             List<String[]> filas;
             if(vista.equals("historialCapacidad")){
                 r.setAttribute("columnas",List.of("Segmento","Fecha","Total (Tbps)","Utilizada (Tbps)","Reservada (Tbps)","Disponible (Tbps)"));

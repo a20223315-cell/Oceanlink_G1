@@ -1,0 +1,28 @@
+<%@ page pageEncoding="UTF-8" %>
+<%@ include file="cabecera.jspf" %>
+<div class="back-row"><a class="secondary-button" href="SolicitudServlet"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Volver a solicitudes de capacidad</a></div>
+<div class="page-heading maintenance-page-heading"><h1>Solicitud <c:out value="${registro.codigo}"/></h1><p><c:out value="${registro.origenNombre}"/> — <c:out value="${registro.destinoNombre}"/> · <c:out value="${registro.clienteNombre}"/></p></div>
+<c:if test="${not empty error}"><p class="crud-message crud-error" role="alert"><c:out value="${error}"/></p></c:if>
+<c:if test="${param.ok == '1'}"><p class="crud-message crud-success" role="status">Operación realizada correctamente.</p></c:if>
+<%@ include file="solicitudEtapas.jspf" %>
+<c:set var="enTramite" value="${registro.estado != 'ACTIVA' && registro.estado != 'RECHAZADA' && registro.estado != 'CANCELADA' && registro.estado != 'ANULADA'}"/>
+<div class="detail-work-grid request-detail-grid"><div class="detail-work-main">
+<article class="panel"><div class="panel-heading"><h2>Datos de la solicitud</h2></div>
+<dl class="request-data-grid"><div><dt>Cliente</dt><dd><c:out value="${registro.clienteNombre}"/></dd></div><div><dt>Capacidad solicitada</dt><dd>${registro.capacidad.stripTrailingZeros().toPlainString()} Tbps</dd></div><div><dt>Origen</dt><dd><c:out value="${registro.origenNombre}"/></dd></div><div><dt>Destino</dt><dd><c:out value="${registro.destinoNombre}"/></dd></div><div><dt>Registrado por</dt><dd><c:out value="${autorRegistro}"/></dd></div><div><dt>Observación registrada</dt><dd><c:out value="${registro.observacion}" default="Sin observaciones."/></dd></div></dl>
+<c:if test="${registro.estado == 'REGISTRADA' || registro.estado == 'EN_EVALUACION' || registro.estado == 'PENDIENTE_CAPACIDAD'}"><a class="secondary-button" href="SolicitudServlet?action=editar&amp;id=${registro.id}"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>Editar datos de la solicitud</a></c:if>
+<c:if test="${registro.estado == 'ACTIVA'}"><h3>Servicio vinculado</h3><p>La solicitud conserva la etapa de activación. El estado actual se consulta en Servicios.</p><c:forEach var="servicio" items="${servicioVinculado}"><p><strong><c:out value="${servicio[0]}"/></strong> · <c:out value="${etiquetas[servicio[1]]}"/></p></c:forEach></c:if>
+</article>
+<c:if test="${enTramite}"><article class="panel request-withdraw"><h2>Retirar solicitud</h2><p>La cancelación detiene la solicitud y libera su reserva de capacidad, si existe. Indique el motivo: error de registro, duplicidad o desistimiento. Sus antecedentes se conservarán.</p><form method="post" action="SolicitudServlet"><input type="hidden" name="csrf" value="${csrfAcceso}"><input type="hidden" name="action" value="borrar"><input type="hidden" name="id" value="${registro.id}"><button type="submit" class="danger-button" title="Cancelar solicitud">Cancelar solicitud</button></form></article></c:if>
+</div><div class="detail-work-log"><article class="panel"><h2>${enTramite ? 'Continuar gestión' : 'Resultado de la solicitud'}</h2>
+<c:choose><c:when test="${enTramite}">
+<p>${registro.estado == 'APROBADA' ? 'La capacidad ya está reservada. Confirme la provisión cuando la preparación esté completada.' : registro.estado == 'PROVISIONADA' ? 'Active el servicio cuando esté listo. La capacidad reservada pasará a utilizada.' : registro.estado == 'PENDIENTE_CAPACIDAD' ? 'Reevalúe la solicitud cuando exista disponibilidad.' : registro.estado == 'EN_EVALUACION' ? 'Revise la ruta y su capacidad antes de aprobar, rechazar o dejar en espera.' : 'Inicie la evaluación para revisar la ruta y la capacidad solicitada.'}</p>
+<form method="post" action="SolicitudServlet" data-request-transition data-confirm="¿Confirmar esta acción?">
+<input type="hidden" name="csrf" value="${csrfAcceso}"><input type="hidden" name="action" value="avanzar"><input type="hidden" name="id" value="${registro.id}"><input type="hidden" name="revision" value="${registro.revision}"><input type="hidden" name="estado" value="">
+<div class="form-field"><label for="observacionGestion">Observación de la gestión</label><textarea id="observacionGestion" name="observacion" rows="4" maxlength="2000"><c:out value="${param.observacion}"/></textarea><small>Obligatoria para rechazar o dejar pendiente por capacidad.</small></div>
+<div class="request-transition-actions"><c:forEach var="destino" items="${permitidos}"><c:if test="${destino != registro.estado}"><button type="submit" class="${destino == 'RECHAZADA' ? 'danger-button' : 'primary-button'}" data-request-state="${destino}">${destino == 'EN_EVALUACION' ? (registro.estado == 'PENDIENTE_CAPACIDAD' ? 'Reevaluar solicitud' : 'Iniciar evaluación') : destino == 'APROBADA' ? 'Aprobar y reservar capacidad' : destino == 'RECHAZADA' ? 'Rechazar solicitud' : destino == 'PENDIENTE_CAPACIDAD' ? 'Dejar pendiente por capacidad' : destino == 'PROVISIONADA' ? 'Confirmar provisión' : 'Activar servicio'}</button></c:if></c:forEach></div>
+</form>
+</c:when><c:otherwise><p><strong><c:out value="${etiquetas[registro.estado]}"/></strong></p><p>Registro de solo consulta. Sus antecedentes se conservan.</p><c:forEach var="baja" items="${bajaRegistro}"><div class="audit-info"><strong><c:out value="${baja[0]}"/></strong><p><c:out value="${baja[1]}"/></p><small><c:out value="${baja[2]}"/> · <c:out value="${baja[3]}"/></small></div></c:forEach></c:otherwise></c:choose>
+</article></div></div>
+<%@ include file="solicitudFlujo.jspf" %>
+<script defer src="${pageContext.request.contextPath}/js/solicitudes.js?v=1"></script>
+<%@ include file="pie.jspf" %>

@@ -16,6 +16,7 @@ import java.util.Map;
 @WebServlet("/LoginServlet")
 public class LoginServlet extends HttpServlet {
     private final UsuarioDAO usuarioDAO = new UsuarioDAO();
+    private final pe.edu.pucp.oceanlink.servicios.IntentosLogin intentos=new pe.edu.pucp.oceanlink.servicios.IntentosLogin();
 
     private static final Map<String, String> DESTINOS = Map.of(
         "ADMIN", "ConsultaServlet?vista=general",
@@ -32,7 +33,7 @@ public class LoginServlet extends HttpServlet {
 
         if (session != null && session.getAttribute("usuarioSesion") instanceof Usuario usuario
                 && usuario.getId() > 0) {
-            String destino = DESTINOS.getOrDefault(usuario.getRolCodigo(), "login.jsp");
+            String destino = usuario.isRequiereCambio()?"AccesoServlet?action=cambiar":DESTINOS.getOrDefault(usuario.getRolCodigo(), "login.jsp");
             response.sendRedirect(response.encodeRedirectURL(request.getContextPath() + "/" + destino));
             return;
         }
@@ -47,6 +48,10 @@ public class LoginServlet extends HttpServlet {
         String identificador = request.getParameter("usuario");
         String contrasena = request.getParameter("contrasena");
 
+        if(!intentos.permitir(request.getRemoteAddr(),identificador)){
+            request.getSession(true).setAttribute("mensajeLogin","Demasiados intentos. Espera 15 minutos antes de volver a intentar.");
+            response.sendRedirect(request.getContextPath()+"/LoginServlet");return;
+        }
         try {
             Usuario usuario = usuarioDAO.autenticar(identificador, contrasena);
 
@@ -57,6 +62,7 @@ public class LoginServlet extends HttpServlet {
                 return;
             }
 
+            intentos.exito(request.getRemoteAddr(),identificador);
             HttpSession anterior = request.getSession(false);
             if (anterior != null) {
                 anterior.invalidate();
@@ -73,7 +79,7 @@ public class LoginServlet extends HttpServlet {
             session.setAttribute("rolCodigo", usuario.getRolCodigo());
             session.setAttribute("rolNombre", usuario.getRolNombre());
 
-            String destino = DESTINOS.getOrDefault(usuario.getRolCodigo(), "login.jsp");
+            String destino = usuario.isRequiereCambio()?"AccesoServlet?action=cambiar":DESTINOS.getOrDefault(usuario.getRolCodigo(), "login.jsp");
             response.sendRedirect(response.encodeRedirectURL(request.getContextPath() + "/" + destino));
         } catch (SQLException ex) {
             getServletContext().log("No se pudo validar el inicio de sesión", ex);

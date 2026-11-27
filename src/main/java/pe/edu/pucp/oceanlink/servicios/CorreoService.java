@@ -18,16 +18,23 @@ import jakarta.mail.internet.MimeMessage;
 public final class CorreoService {
     private CorreoService() { }
 
-    public static void enviarCredenciales(String destinatario, String nombreCompleto,
-            String codigoUsuario, String correoCorporativo, String contrasenaTemporal)
-            throws MessagingException {
+    public static String contactoSoporte(){String contacto=SeguridadAcceso.soporte();return contacto.isBlank()?"Contacta al administrador mediante el canal de soporte de tu organización.":"Si no reconoces esta operación, escribe a "+contacto+".";}
+    private static String urlLogin(){return System.getenv().getOrDefault("APP_LOGIN_URL","http://localhost:8080/oceanlink/LoginServlet");}
+    public static void enviarCredenciales(String destinatario,String nombreCompleto,String codigoUsuario,String correoCorporativo,String contrasenaTemporal)throws MessagingException{
+        enviar(destinatario,"OceanLink - Cuenta activada y primer acceso","Hola "+nombreCompleto+",\n\nTu cuenta está activada.\nCódigo: "+codigoUsuario+"\nCorreo corporativo: "+correoCorporativo+"\nContraseña temporal: "+contrasenaTemporal+"\n\nIngresa desde: "+urlLogin()+"\nDebes reemplazar la contraseña temporal al primer ingreso.\n\n"+contactoSoporte());
+    }
+    public static void enviarRecuperacion(String destinatario,String nombre,String token)throws MessagingException{
+        String url=urlLogin().replaceFirst("/LoginServlet$", "/AccesoServlet")+"?action=restablecer&token="+token;
+        enviar(destinatario,"OceanLink - Recuperación de acceso","Hola "+nombre+",\n\nPara establecer una nueva contraseña, abre este enlace de un solo uso (vence en 15 minutos):\n"+url+"\n\nSi no solicitaste la recuperación, ignora el enlace y avisa a soporte. Este mensaje no activa cuentas inhabilitadas.\n\n"+contactoSoporte());
+    }
+    public static void enviar(String destinatario,String asunto,String cuerpo)throws MessagingException {
+        validarConfiguracion();
         String host = requerido("SMTP_HOST");
         String puerto = System.getenv().getOrDefault("SMTP_PORT", "587");
         String usuario = requerido("SMTP_USER");
         String clave = requerido("SMTP_PASSWORD");
         String remitente = System.getenv().getOrDefault("SMTP_FROM", usuario);
-        String urlLogin = System.getenv().getOrDefault("APP_LOGIN_URL",
-                "http://localhost:8080/oceanlink/LoginServlet");
+
 
         Properties propiedades = new Properties();
         propiedades.put("mail.smtp.auth", "true");
@@ -47,22 +54,21 @@ public final class CorreoService {
         });
 
         MimeMessage mensaje = new MimeMessage(sesion);
-        mensaje.setFrom(new InternetAddress(remitente));
+        InternetAddress desde=new InternetAddress(remitente,true);
+        try{desde.setPersonal(System.getenv().getOrDefault("SMTP_FROM_NAME","Soporte OceanLink"),StandardCharsets.UTF_8.name());}
+        catch(java.io.UnsupportedEncodingException e){throw new MessagingException("No se pudo preparar el nombre del remitente",e);}
+        mensaje.setFrom(desde);
         mensaje.setRecipients(Message.RecipientType.TO, InternetAddress.parse(destinatario, false));
-        mensaje.setSubject("Bienvenido a OceanLink - Credenciales de acceso", StandardCharsets.UTF_8.name());
+        mensaje.setSubject(asunto, StandardCharsets.UTF_8.name());
+        if(!SeguridadAcceso.soporte().isBlank())mensaje.setReplyTo(InternetAddress.parse(SeguridadAcceso.soporte(),false));
 
-        String cuerpo = "Hola " + nombreCompleto + ",\n\n"
-                + "Tu cuenta de OceanLink ha sido creada. Estos son tus datos de acceso:\n\n"
-                + "Código de usuario: " + codigoUsuario + "\n"
-                + "Correo corporativo: " + correoCorporativo + "\n"
-                + "Contraseña temporal: " + contrasenaTemporal + "\n\n"
-                + "Ingresa desde: " + urlLogin + "\n\n"
-                + "Tu cuenta está pendiente de activación. Podrás iniciar sesión cuando el administrador active tu cuenta.\n\n"
-                + "Saludos,\nEquipo OceanLink";
         mensaje.setText(cuerpo, StandardCharsets.UTF_8.name());
         Transport.send(mensaje);
     }
 
+    public static void validarConfiguracion(){
+        requerido("SMTP_HOST");requerido("SMTP_USER");requerido("SMTP_PASSWORD");
+    }
     private static String requerido(String variable) {
         String valor = System.getenv(variable);
         if (valor == null || valor.isBlank()) {

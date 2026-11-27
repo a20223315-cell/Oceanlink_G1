@@ -18,6 +18,8 @@ public abstract class DaoBase {
         }
         String usuario = System.getenv().getOrDefault("DB_USER", "root");
         String contrasena = System.getenv().getOrDefault("DB_PASSWORD", "root");
-        return DriverManager.getConnection(url, usuario, contrasena);
+        Connection conexion=DriverManager.getConnection(url, usuario, contrasena);
+        try(var zona=conexion.createStatement()){zona.execute("SET time_zone='-05:00'");zona.execute("SET SESSION group_concat_max_len=1048576");}catch(SQLException ex){conexion.close();throw ex;}
+        return conexion;
     }
 }

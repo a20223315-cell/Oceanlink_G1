@@ -28,7 +28,7 @@ public final class Etiquetas {
         out.put("RESTAURADA","Restaurada");
         out.put("CERRADA","Cerrada");
         out.put("PROGRAMADO","Programado");
-        out.put("EN_PROGRESO","En progreso");
+        out.put("EN_PROGRESO","En ejecución");
         out.put("FINALIZADO","Finalizado");
         out.put("BAJA","Baja");
         out.put("MEDIA","Media");
@@ -36,6 +36,6 @@ public final class Etiquetas {
         out.put("CRITICA","Crítica");
         out.put("PREVENTIVO","Preventivo");
         out.put("CORRECTIVO","Correctivo");
-        return out;
+        out.put("CANCELADO","Cancelado");out.put("CANCELADA","Cancelada");out.put("ANULADA","Anulada");out.put("DEGRADADA","Degradada");return out;
     }
 }

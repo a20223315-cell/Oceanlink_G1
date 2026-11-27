@@ -9,7 +9,7 @@
 <div class="panel-heading">
 <div>
 <h2>
-         Mantenimientos finalizados
+         Mantenimientos finalizados y cancelados
         </h2>
 <p>Consulte las intervenciones terminadas y el comentario registrado.</p>
 </div>

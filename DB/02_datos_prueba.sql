@@ -1,3 +1,4 @@
+SET NAMES utf8mb4;
 USE oceanlink;
 
 INSERT INTO pais (codigo_pais, nombre) VALUES
@@ -172,7 +173,7 @@ INSERT INTO actividad_mantenimiento (id_mantenimiento, tipo_actividad, fecha, de
   (5, 'Inicio de mantenimiento', '2026-08-22 20:00:00', 'Inicio correctivo.', 2),
   (5, 'Finalizado', '2026-08-23 01:00:00', 'Señal restablecida.', 2);
 
-UPDATE usuario SET correo_personal=CONCAT(SUBSTRING_INDEX(correo,'@',1),'@example.com');
+UPDATE usuario SET correo_personal=CONCAT(SUBSTRING_INDEX(correo,'@',1),'@example.com') WHERE id_usuario > 0;
 INSERT INTO usuario (codigo_usuario,nombre_completo,correo,correo_personal,hash_contrasena,telefono,telefono_region,id_rol,id_pais,estado,fecha_ingreso,fecha_primera_activacion,ultimo_acceso) VALUES
  ('USR-0006','Torres, Camila','ctorres@oceanlink.pe','camila.torres@example.com',SHA2('OceanLink2026*',256),'+56 912345678','CL',2,2,0,'2026-09-19',NULL,NULL),
  ('USR-0007','Rojas, Sebastián','srojas@oceanlink.pe','sebastian.rojas@example.com',SHA2('OceanLink2026*',256),'+57 3001234567','CO',3,3,1,'2025-04-10','2025-04-10','2026-09-19 15:00:00'),
@@ -198,7 +199,7 @@ UPDATE solicitud_capacidad SET observacion=CASE id_estado_solicitud
  WHEN 4 THEN 'Ruta provisionada, pendiente de activación.'
  WHEN 5 THEN 'Servicio activado y verificado con el cliente.'
  WHEN 6 THEN 'Solicitud rechazada por indisponibilidad de la ruta solicitada.'
- ELSE 'Se requiere ampliar la capacidad de los segmentos de la ruta.' END WHERE observacion IS NULL;
+ ELSE 'Se requiere ampliar la capacidad de los segmentos de la ruta.' END WHERE id_solicitud > 0 AND observacion IS NULL;
 INSERT INTO incidencia (codigo_incidencia,severidad,fase,fecha_deteccion,descripcion,creado_por) VALUES
  ('INC-0007','BAJA','DETECTADA','2026-09-20 07:30:00','Alarma de potencia en el enlace Lurín - Buenaventura, pendiente de diagnóstico.',5);
 INSERT INTO incidencia_segmento (id_incidencia,id_segmento) VALUES (7,2);

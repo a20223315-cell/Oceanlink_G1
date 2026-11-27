@@ -14,7 +14,7 @@ public class Solicitud {
     private String origenNombre;
     private String destinoNombre;
     private String ruta;
-    public long getId(){return id;} public void setId(long v){id=v;}
+    public String getRevision(){try{return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(java.util.Arrays.asList(id,clienteId,origenId,destinoId,capacidad,estado,observacion,ruta).toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));}catch(java.security.NoSuchAlgorithmException ex){throw new IllegalStateException(ex);}} public long getId(){return id;} public void setId(long v){id=v;}
     public String getCodigo(){return codigo;} public void setCodigo(String v){codigo=v;}
     public long getClienteId(){return clienteId;} public void setClienteId(long v){clienteId=v;}
     public long getOrigenId(){return origenId;} public void setOrigenId(long v){origenId=v;}

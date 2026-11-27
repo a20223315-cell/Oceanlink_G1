@@ -38,7 +38,7 @@ public class AuthFilter implements Filter {
         if (user != null && user.getId() > 0) {
             try {
                 Usuario current = new UsuarioDAO().buscar(user.getId());
-                if (current == null || current.getEstado() != 1 || current.getRolId() != user.getRolId()) {
+                if (current == null || current.getEstado() != 1 || current.getRolId() != user.getRolId() || current.getVersionSesion()!=user.getVersionSesion()) {
                     session.invalidate();
                     user = null;
                 }
@@ -46,15 +46,17 @@ public class AuthFilter implements Filter {
                 throw new ServletException("No se pudo comprobar la sesión", ex);
             }
         }
-        if (path.equals("/LoginServlet")) { chain.doFilter(r, s); return; }
+        if (path.equals("/LoginServlet") || path.equals("/AccesoServlet")) { chain.doFilter(r, s); return; }
         if (user == null || user.getId() <= 0) {
             s.sendRedirect(r.getContextPath() + "/LoginServlet");
             return;
         }
+        if(user.isRequiereCambio()){s.sendRedirect(r.getContextPath()+"/AccesoServlet?action=cambiar");return;}
         if (path.endsWith("Servlet") && !permitido(r, user.getRolCodigo())) {
             s.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
+        if(Set.of("POST","PUT","PATCH","DELETE").contains(r.getMethod())&&!pe.edu.pucp.oceanlink.servicios.SeguridadAcceso.validarCsrf(r)){s.sendError(403,"La solicitud vencio. Recarga la pagina e intenta nuevamente.");return;}
         chain.doFilter(r, s);
     }
 

@@ -25,9 +25,7 @@ public class LogoutServlet extends HttpServlet {
             session.invalidate();
         }
 
-        HttpSession nuevaSesion = request.getSession(true);
-        nuevaSesion.setAttribute("mensajeLogin", "Sesión cerrada.");
-        nuevaSesion.setAttribute("tipoMensajeLogin", "exito");
+
         response.sendRedirect(request.getContextPath() + "/LoginServlet");
     }
 }

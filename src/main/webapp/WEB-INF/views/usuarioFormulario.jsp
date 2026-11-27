@@ -71,7 +71,7 @@
               action="UsuarioServlet"
               class="crud-form"
               data-confirm="¿Guardar los datos de este registro?"
-              id="registro-form">
+              id="registro-form"><input type="hidden" name="csrf" value="${csrfAcceso}">
 
             <input type="hidden"
                    name="action"
@@ -219,24 +219,7 @@
                 </div>
 
                 <c:if test="${registro.id == 0}">
-                    <div class="form-field crud-wide">
-                        <label for="contrasenaTemporal">
-                            Contraseña temporal
-                        </label>
-
-                        <input id="contrasenaTemporal"
-                               name="contrasenaTemporal"
-                               type="password"
-                               minlength="8"
-                               maxlength="100"
-                               required
-                               autocomplete="new-password"
-                               placeholder="Mínimo 8 caracteres">
-
-                        <small>
-                            Asigna una contraseña de al menos 8 caracteres.
-                        </small>
-                    </div>
+                    <div class="form-field crud-wide"><p class="help-text">La cuenta quedará pendiente. Al activarla por primera vez, el sistema generará y enviará sus credenciales al correo personal.</p></div>
                 </c:if>
 
                 <div class="user-create-role-row crud-wide">

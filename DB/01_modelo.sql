@@ -145,12 +145,15 @@ CREATE TABLE servicio_segmento (
 ) ENGINE=InnoDB;
 
 CREATE TABLE incidencia (
+  revision BIGINT NOT NULL DEFAULT 0,
   id_incidencia BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   codigo_incidencia VARCHAR(16) NOT NULL UNIQUE,
   severidad ENUM('BAJA','MEDIA','ALTA','CRITICA') NOT NULL,
   fase ENUM('DETECTADA','EN_ANALISIS','REPARACION_PROGRAMADA','EN_REPARACION','RESTAURADA','CERRADA') NOT NULL DEFAULT 'DETECTADA',
   fecha_deteccion DATETIME NOT NULL,
   descripcion VARCHAR(2000) NOT NULL,
+  inicio_reparacion_previsto DATETIME,
+  inicio_reparacion_real DATETIME,
   fecha_restauracion DATETIME,
   fecha_cierre DATETIME,
   resultado VARCHAR(2000),
@@ -172,6 +175,7 @@ CREATE TABLE incidencia_segmento (
 ) ENGINE=InnoDB;
 
 CREATE TABLE observacion_incidencia (
+  tipo_evento VARCHAR(40) NOT NULL DEFAULT 'REGISTRO_HISTORICO',
   id_observacion BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   id_incidencia BIGINT UNSIGNED NOT NULL,
   fase ENUM('DETECTADA','EN_ANALISIS','REPARACION_PROGRAMADA','EN_REPARACION','RESTAURADA','CERRADA') NOT NULL,
@@ -190,6 +194,7 @@ CREATE TABLE tipo_mantenimiento (
 INSERT INTO tipo_mantenimiento (nombre) VALUES ('PREVENTIVO'),('CORRECTIVO');
 
 CREATE TABLE mantenimiento (
+  revision BIGINT NOT NULL DEFAULT 0,
   id_mantenimiento BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   codigo_mantenimiento VARCHAR(16) NOT NULL UNIQUE,
   id_tipo_mantenimiento BIGINT UNSIGNED NOT NULL,

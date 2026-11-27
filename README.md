@@ -1,5 +1,5 @@
 
-# 🌐 OceanLink
+# OceanLink
 
 Sistema de gestión operativa de redes de fibra óptica submarina.
 
@@ -8,11 +8,11 @@ Sistema de gestión operativa de redes de fibra óptica submarina.
 **Grupo:** 1  
 **Periodo:** 2026-2
 
-## ☁️ Aplicativo desplegado en AWS
+## Aplicativo desplegado en AWS
 
 [Acceder a OceanLink](http://3.129.235.104:8080/OceanLink/)
 
-## 🔐 Credenciales de prueba
+## Credenciales de prueba
 
 El sistema cuenta con cinco roles, cada uno con funcionalidades y permisos específicos.
 
@@ -24,7 +24,7 @@ El sistema cuenta con cinco roles, cada uno con funcionalidades y permisos espec
 | Maintenance Coordinator | `ronalguardia3@oceanlink.pe` | `holaholahola12` |
 | Supervisor | `ronalguardia4@oceanlink.pe` | `holaholahola12` |
 
-## 🛠️ Tecnologías utilizadas
+## Tecnologías utilizadas
 
 - Java 17
 - Servlets

@@ -18,11 +18,11 @@ El sistema cuenta con cinco roles, cada uno con funcionalidades y permisos espec
 
 | Rol | Correo electrónico | Contraseña |
 |---|---|---|
-| Administrador | `arosales@oceanlink.pe` | `Consultar documentación privada` |
-| Capacity Planner | `ronalguardia@oceanlink.pe` | `Consultar documentación privada` |
-| Network Operator | `ronalguardia2@oceanlink.pe` | `Consultar documentación privada` |
-| Maintenance Coordinator | `ronalguardia3@oceanlink.pe` | `Consultar documentación privada` |
-| Supervisor | `ronalguardia4@oceanlink.pe` | `Consultar documentación privada` |
+| Administrador | `arosales@oceanlink.pe` | `OceanLink2026*` |
+| Capacity Planner | `ronalguardia@oceanlink.pe` | `holaholahola12` |
+| Network Operator | `ronalguardia2@oceanlink.pe` | `holaholahola12` |
+| Maintenance Coordinator | `ronalguardia3@oceanlink.pe` | `holaholahola12` |
+| Supervisor | `ronalguardia4@oceanlink.pe` | `holaholahola12` |
 
 ## 🛠️ Tecnologías utilizadas
 
